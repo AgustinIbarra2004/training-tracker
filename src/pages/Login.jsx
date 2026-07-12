@@ -1,54 +1,69 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-function Login() {
+function Login({ setUsuario }) {
   const navigate = useNavigate();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [mensaje, setMensaje] = useState("");
+  const [cargando, setCargando] = useState(false);
 
-  async function handleSubmit(e) {
+  async function iniciarSesion(e) {
     e.preventDefault();
 
-    const respuesta = await fetch(
-      "http://localhost:3000/api/login",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          email,
-          password
-        })
+    setMensaje("");
+    setCargando(true);
+
+    try {
+      const respuesta = await fetch(
+        "http://localhost:3000/api/login",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            email,
+            password
+          })
+        }
+      );
+
+      const datos = await respuesta.json();
+
+      console.log("Respuesta del login:", datos);
+
+      if (!respuesta.ok) {
+        setMensaje(datos.mensaje || "No se pudo iniciar sesión");
+        return;
       }
-    );
 
-    const datos = await respuesta.json();
-
-    if (respuesta.ok) {
+      localStorage.setItem("token", datos.token);
       localStorage.setItem(
         "usuario",
         JSON.stringify(datos.usuario)
       );
 
-      localStorage.setItem(
-        "token",
-        datos.token
-      );
+      setUsuario(datos.usuario);
 
       navigate("/");
+    } catch (error) {
+      console.error("Error en login:", error);
+      setMensaje("No se pudo conectar con el servidor");
+    } finally {
+      setCargando(false);
     }
   }
 
   return (
-    <div className="page">
-      <h2>Login</h2>
+    <main>
+      <h1>Iniciar sesión</h1>
 
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={iniciarSesion}>
         <input
           type="email"
-          placeholder="Email"
+          placeholder="Correo electrónico"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
         />
@@ -60,11 +75,13 @@ function Login() {
           onChange={(e) => setPassword(e.target.value)}
         />
 
-        <button type="submit">
-          Ingresar
+        <button type="submit" disabled={cargando}>
+          {cargando ? "Ingresando..." : "Ingresar"}
         </button>
+
+        {mensaje && <p>{mensaje}</p>}
       </form>
-    </div>
+    </main>
   );
 }
 

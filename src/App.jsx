@@ -14,7 +14,13 @@ import BottomNav from "./components/BottomNav";
 import "./App.css";
 
 function App() {
-  const usuario = JSON.parse(localStorage.getItem("usuario"));
+  const [usuario, setUsuario] = useState(() => {
+  const usuarioGuardado = localStorage.getItem("usuario");
+
+  return usuarioGuardado
+    ? JSON.parse(usuarioGuardado)
+    : null;
+});
   const [entrenamientos, setEntrenamientos] = useState([]);
 
   useEffect(() => {
@@ -54,7 +60,14 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/login" element={<Login />} />
+        <Route
+  path="/login"
+  element={
+    usuario
+      ? <Navigate to="/" />
+      : <Login setUsuario={setUsuario} />
+  }
+/>
         <Route path="/register" element={<Register />} />
 
         <Route
